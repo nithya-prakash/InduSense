@@ -1,6 +1,6 @@
-confluent-kafka==2.16.1
-pydantic==2.14.2
-psycopg[binary]==3.3.6
+confluent-kafka==2.16.2
+pydantic==2.14.4
+psycopg[binary]==3.3.9
 psycopg_pool==3.3.3
 prometheus_client==0.26.0
 requests==2.34.2

@@ -52,11 +52,11 @@ tag (was `:latest`); every service given an explicit `mem_limit` in
 docker-compose.yml (previously none at all); Grafana admin credentials
 moved out of hardcoded values into `${VAR:-default}` env vars, matching
 every other credential in the file; an empty, untracked, never-referenced
-`infrastructure/kubernetes/` directory removed; and Dependabot
-([.github/dependabot.yml](../../.github/dependabot.yml)) added for every
-ecosystem in the repo (weekly, grouped per ecosystem) — originally `gomod`
-plus the frontend's `npm`/Docker/GitHub Actions entries, now one `pip`
-entry per Python directory instead of `gomod`, following the rewrite.
+`infrastructure/kubernetes/` directory removed; and Dependabot added for
+every ecosystem in the repo (weekly, grouped per ecosystem) — originally
+`gomod` plus the frontend's `npm`/Docker/GitHub Actions entries, later one
+`pip` entry per Python directory instead of `gomod`, following the rewrite.
+Dependabot has since been removed; dependencies are updated by hand.
 
 **Not implemented here**: an actual live GitHub Actions run against a
 pushed remote at the time these jobs were first written (verified instead

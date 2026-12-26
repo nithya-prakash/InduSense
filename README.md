@@ -1,5 +1,7 @@
 # InduSense — Industrial IoT Monitoring Platform
 
+**Why it exists:** A factory's machines send a steady stream of sensor readings, and a problem has to become an alert that someone owns before it becomes downtime. InduSense spots those problems in real time without losing messages on the way.
+
 [![CI](https://github.com/nithya-prakash/InduSense/actions/workflows/ci.yml/badge.svg)](https://github.com/nithya-prakash/InduSense/actions/workflows/ci.yml)
 
 Event-driven monitoring for a fictional German manufacturer: sensor telemetry over MQTT and Kafka, rule-based, statistical and Isolation Forest anomaly detection, alerts and incidents, a live Next.js dashboard. Python (FastAPI), a C#/.NET MQTT monitor, PostgreSQL, InfluxDB, Redis, Kubernetes/Helm.

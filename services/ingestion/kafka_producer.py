@@ -8,6 +8,8 @@ whole worker pool indefinitely.
 from __future__ import annotations
 
 import logging
+import threading
+import time
 
 from confluent_kafka import KafkaException, Message, Producer
 
@@ -46,21 +48,33 @@ def _new_producer(brokers: list[str]) -> Producer:
 
 
 def produce_and_wait(producer: Producer, topic: str, key: str, value: bytes, headers: list[tuple[str, bytes]], timeout: float = 10.0) -> None:
-    """Publishes one message and blocks until the broker has actually
-    acknowledged it (or the attempt has definitively failed) — the Python
+    """Publishes one message and blocks until the broker has acknowledged
+    *this* message (or the attempt has definitively failed) — the Python
     equivalent of kafka-go's WriteMessages, which is synchronous by design.
-    confluent-kafka's produce() is asynchronous under the hood (librdkafka's
-    own internal queue), so flush() is what forces that synchronicity here.
+
+    It waits for its own delivery report rather than calling flush(): the
+    worker threads share one producer, and flush() waits for every message
+    still outstanding in it, so each worker used to wait for all the others
+    and the pool ran about one batch at a time. poll() serves delivery
+    reports for whichever messages are done, so the workers' messages share
+    librdkafka's batches (linger.ms) and each worker returns as soon as its
+    own message is acknowledged. The MQTT message is still acked only after
+    that, so delivery stays at-least-once.
     """
+    done = threading.Event()
     result: dict[str, KafkaException | None] = {}
 
     def on_delivery(err: KafkaException | None, _msg: Message) -> None:
         result["err"] = err
+        done.set()
 
     producer.produce(topic, key=key.encode("utf-8"), value=value, headers=headers, on_delivery=on_delivery)
-    remaining = producer.flush(timeout)
-    if remaining > 0:
-        raise KafkaPublishError(f"kafka produce to {topic} timed out waiting for delivery ({remaining} message(s) still outstanding)")
+    deadline = time.monotonic() + timeout
+    while not done.is_set():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise KafkaPublishError(f"kafka produce to {topic} timed out after {timeout}s waiting for delivery")
+        producer.poll(min(0.05, remaining))
     if result.get("err") is not None:
         raise KafkaPublishError(f"kafka produce to {topic} failed: {result['err']}")
 

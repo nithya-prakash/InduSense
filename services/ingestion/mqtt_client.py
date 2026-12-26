@@ -15,12 +15,18 @@ rather than pretending they don't exist:
    on_message callbacks sequentially, one at a time, from its own single
    network-loop thread — if on_message blocked for a long time, it would
    stall that thread, including the PINGREQ keepalive, risking a broker-side
-   disconnect under sustained overload. The Go version's handler was
-   willing to block up to 5 seconds trying to enqueue a message before
-   giving up; this port intentionally does NOT block at all — it tries
-   once, non-blockingly, and if the queue is full it immediately leaves the
-   message unacked (same outcome: the broker redelivers it later) rather
-   than risking that thread stall.
+   disconnect under sustained overload. So the handler blocks only for a
+   bounded time when the queue is full: up to ENQUEUE_WAIT_SECONDS, well
+   inside the broker's keepalive grace (1.5 x 30 s). While it waits, the
+   client reads nothing more from the socket, so the broker holds further
+   messages on its side; that is the backpressure.
+
+   It used to give up at once and leave the message unacked. That lost the
+   message for good in practice: with MQTT 3.1.1 the broker redelivers an
+   unacked QoS 1 message only after a reconnect, so each one kept one of
+   the broker's in-flight slots for this client (max_inflight_messages)
+   until then, and once they were used up the broker queued everything else
+   and dropped messages when that queue was full.
 
 The other Go-specific concern this file's counterpart guards against — a
 handler goroutine racing main()'s shutdown and panicking by sending into an
@@ -44,6 +50,10 @@ from config import Config
 from metrics import mqtt_connections
 
 _logger = logging.getLogger("ingestion")
+
+# How long the network-loop thread may wait for room in the worker queue.
+# Must stay well below 1.5 x the 30 s keepalive, or the broker disconnects us.
+ENQUEUE_WAIT_SECONDS = 20.0
 
 
 class MQTTConnectTimeout(Exception):
@@ -141,6 +151,25 @@ def _parse_broker_url(url: str) -> tuple[str, int]:
     return host, int(port) if port else 1883
 
 
+def enqueue(
+    jobs: "queue.Queue[InboundMessage]",
+    job: InboundMessage,
+    shutdown_event: threading.Event,
+    wait_seconds: float = ENQUEUE_WAIT_SECONDS,
+) -> bool:
+    """Puts job on the queue, waiting up to wait_seconds for room in short
+    slices so a shutdown is noticed. Returns False if it never fit."""
+    deadline = time.monotonic() + wait_seconds
+    while not shutdown_event.is_set():
+        try:
+            jobs.put(job, timeout=min(0.5, max(0.0, deadline - time.monotonic())))
+            return True
+        except queue.Full:
+            if time.monotonic() >= deadline:
+                return False
+    return False
+
+
 def _subscribe(client: mqtt.Client, cfg: Config, jobs: "queue.Queue[InboundMessage]", shutdown_event: threading.Event) -> None:
     def handler(c: mqtt.Client, _userdata, msg: mqtt.MQTTMessage) -> None:
         if shutdown_event.is_set():
@@ -152,14 +181,10 @@ def _subscribe(client: mqtt.Client, cfg: Config, jobs: "queue.Queue[InboundMessa
         def ack() -> None:
             c.ack(msg.mid, msg.qos)
 
-        try:
-            jobs.put_nowait(InboundMessage(topic=msg.topic, payload=msg.payload, ack=ack))
-        except queue.Full:
-            # Queue is full right now: don't ack, so the broker redelivers
-            # later — this is the ingestion-side backpressure signal
-            # propagating all the way back to MQTT delivery. See this
-            # module's docstring for why this doesn't retry/block like the
-            # Go version briefly does.
+        job = InboundMessage(topic=msg.topic, payload=msg.payload, ack=ack)
+        if not enqueue(jobs, job, shutdown_event):
+            # Still full after the bounded wait (workers stalled): leave it
+            # unacked; the persistent session redelivers it after reconnect.
             _logger.warning("ingestion: queue saturated, leaving message on topic %s unacked", msg.topic)
 
     topics = [

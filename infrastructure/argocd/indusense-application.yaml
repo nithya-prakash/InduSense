@@ -1,0 +1,35 @@
+# Argo CD Application: deploys the Helm chart in this repository and keeps
+# the cluster in step with main. A push to main is synced; a change made by
+# hand in the cluster is reverted (selfHeal); a resource removed from the
+# chart is deleted (prune).
+#
+#   kubectl apply -n argocd -f infrastructure/argocd/
+#
+# The app images are built locally and loaded into the cluster (see
+# docs/verification.md), so as written this suits a local kind cluster.
+# A shared cluster needs the images in a registry first.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: indusense
+  namespace: argocd
+  finalizers:
+    # deleting the Application also deletes what it deployed
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: indusense
+  source:
+    repoURL: https://github.com/nithya-prakash/InduSense.git
+    targetRevision: main
+    path: infrastructure/helm/indusense
+    helm:
+      releaseName: indusense
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: indusense
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

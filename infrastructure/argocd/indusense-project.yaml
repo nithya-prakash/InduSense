@@ -1,0 +1,20 @@
+# Argo CD project for InduSense: Applications in it may only use this
+# repository and deploy only into the indusense namespace of this cluster.
+# The only cluster-wide resource allowed is that Namespace, which the
+# Application creates (CreateNamespace=true); the chart itself renders only
+# namespaced resources.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: indusense
+  namespace: argocd
+spec:
+  description: InduSense IIoT platform
+  sourceRepos:
+    - https://github.com/nithya-prakash/InduSense.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: indusense
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

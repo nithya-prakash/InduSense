@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/nithya-prakash/InduSense/actions/workflows/ci.yml/badge.svg)](https://github.com/nithya-prakash/InduSense/actions/workflows/ci.yml)
 
-Event-driven monitoring for a fictional German manufacturer: sensor telemetry over MQTT and Kafka, rule-based, statistical and Isolation Forest anomaly detection, alerts and incidents, a live Next.js dashboard. Python (FastAPI), PostgreSQL, InfluxDB, Redis, Kubernetes/Helm.
+Event-driven monitoring for a fictional German manufacturer: sensor telemetry over MQTT and Kafka, rule-based, statistical and Isolation Forest anomaly detection, alerts and incidents, a live Next.js dashboard. Python (FastAPI), a C#/.NET MQTT monitor, PostgreSQL, InfluxDB, Redis, Kubernetes/Helm.
 
 ![Dashboard demo](docs/media/dashboard-demo.gif)
 ![Alert workflow demo](docs/media/alert-workflow-demo.gif)
@@ -22,6 +22,7 @@ All numbers: one laptop, Docker Desktop. Full log in [docs/verification.md](docs
 | Alert latency | MQTT to alert in REST API: mean 74 ms, p95 250 ms (n=8) | [FINAL_REPORT](eval/results/FINAL_REPORT.md), earlier run |
 | Throughput | stream-processor ceiling 385 msg/s per instance; 127,374-message burst, zero loss | [FINAL_REPORT](eval/results/FINAL_REPORT.md), earlier run |
 | CI | last run on `main` (12 Sep 2026): all jobs passed | GitHub Actions |
+| .NET MQTT monitor | 69 C# tests pass; live: received all 42,332 messages the simulator published, 0 invalid, same rules as ingestion (shared case file) | [monitor-dotnet/README.md](monitor-dotnet/README.md) |
 | Grafana | 31 of 32 dashboard queries return data under load; the other is "Failed messages", empty when nothing fails | [docs/verification.md](docs/verification.md) |
 | Dependencies | `pip-audit` clean for all 8 requirement files; frontend lint and build pass | [docs/verification.md](docs/verification.md) |
 
@@ -69,9 +70,10 @@ The backend was first built in Go (phases 1–16), then rewritten service by ser
 - Kubernetes checked on kind only. Ingress, persistence across restart, rolling upgrades and multi-node behaviour are unverified.
 - The "Failed messages per service" Grafana panel is empty when no messages fail; that is expected, not a broken panel.
 - Delivery is at-least-once; a duplicate arriving after the dedup TTL (default 3600 s) is processed again.
+- At the simulator's default 1,000 messages/s, Mosquitto dropped 2.8% and 12.3% of messages for the ingestion client in two runs of the .NET monitor's live check (see [monitor-dotnet/README.md](monitor-dotnet/README.md)).
 - Data is simulated; no real sensors.
 - The last run on `main` is from 12 Sep 2026; the October changes were validated on a pull request branch, not yet on `main`.
 
 ## Repository
 
-`services/` five Python services · `shared/` common code · `simulator/` · `frontend/` · `migrations/` · `infrastructure/` (Helm, Grafana, Prometheus) · `load-tests/` (k6) · `tests/` · `eval/` · `docs/`
+`services/` five Python services · `monitor-dotnet/` C# MQTT monitor · `shared/` common code and the shared validation cases · `simulator/` · `frontend/` · `migrations/` · `infrastructure/` (Helm, Grafana, Prometheus) · `load-tests/` (k6) · `tests/` · `eval/` · `docs/`

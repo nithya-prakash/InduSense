@@ -103,6 +103,29 @@ Observed:
   first had to finish re-running the two jobs. `argocd app history` lists the
   three syncs.
 
+## Ingestion throughput (Compose, one laptop)
+
+The .NET monitor's live check had seen Mosquitto drop 2.8% and 12.3% of messages for ingestion at 1,000 msg/s. Each run below: Postgres, Mosquitto, Kafka and ingestion only, seed data (1,000 sensors), simulator for 45 s, counts read 20 s after it stopped. "Lost" is simulator `published` minus ingestion `messages_received_total`; the simulator's own `dropped` counts messages it could not even hand to the broker.
+
+| Version | Rate | Runs | Published | Ingestion received | Lost | Ingestion CPU |
+|---|---|---|---|---|---|---|
+| Old (`main` 650e7d8) | 1,000/s | 2 | 42,894 / 42,442 | all | 0 | – |
+| Fixed, 50 workers | 1,000/s | 2 | 42,436 / 43,077 | all | 0 | – |
+| Old | 1,500/s | 2 | 64,560 / 64,293 | 59,772 / 53,584 | 7.4% / 16.7% | about 100% |
+| Fixed, 50 workers | 1,500/s | 2 | 63,780 / 64,204 | 53,973 / 55,231 | 15.4% / 14.0% | about 50% |
+| **Fixed, 200 workers, 300 in flight** | 1,500/s | 2 | 64,539 / 63,760 | **all** | **0** | about 130% |
+| Old | 3,000/s | 1 | 100,916 (+25,135 not sent) | 45,790 | 55% of published | – |
+| Fixed, 50 workers | 3,000/s | 1 | 128,157 | 55,314 | 57% | – |
+| Fixed, 200 workers, 300 in flight | 3,000/s | 1 | 128,265 | 95,575 | 25% | – |
+
+On an otherwise idle laptop the old code kept up at 1,000/s, so the earlier drop needed extra load (the monitor as a second subscriber, Jaeger). What limits ingestion:
+
+1. The old code called the shared producer's `flush()` after every message, so 50 workers effectively took turns. It now waits only for its own delivery report. That halved ingestion's CPU, but alone it did not reduce losses.
+2. A message is acknowledged to Mosquitto only after Kafka confirms it, which takes up to `linger.ms` (50 ms). So 50 workers can confirm at most about 1,000 messages a second, and Mosquitto's default of 20 unacknowledged messages per client would cap it lower. The defaults are now 200 workers (`INGESTION_WORKER_POOL_SIZE`) and `max_inflight_messages 300`, with `max_queued_messages 20000`.
+3. When the worker queue was full, the old handler gave up on the message at once without acknowledging it, so it held one of the broker's in-flight slots until the next reconnect. It now waits up to 20 s for room (inside the 30 s keepalive). Only if the workers are still stalled is it left unacknowledged, with a warning, for the broker to redeliver after a reconnect.
+
+Ingestion's peak memory stayed under 80 MiB in every run. Scripts: `measure.sh` (outside the repo; it uses its own Compose project with no published ports).
+
 ## Grafana
 
 The 5 provisioned dashboards loaded in the kind deployment. For the 4 that

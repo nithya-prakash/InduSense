@@ -28,7 +28,7 @@ Options: `--host`, `--port` (default `MQTT_BROKER_HOST` / `MQTT_BROKER_PORT`, el
 | 1 | 42,332 | **42,332** (41,923 telemetry, 399 events, 10 status) | 0 / 0 | 41,150 (1,182 fewer, 2.8%) |
 | 2, with Jaeger running | 41,024 | **41,024** | 0 / 0 | 35,992 (5,032 fewer, 12.3%) |
 
-Both times Mosquitto logged `Outgoing messages are being dropped for client indusense-ingestion`. At this rate the broker's queue for the slower ingestion client filled up, so those messages never reached ingestion; the monitor, which only counts, kept up. These were two runs on one laptop with only the services above running; the drop rate at other rates or with other broker limits was not measured.
+Both times Mosquitto logged `Outgoing messages are being dropped for client indusense-ingestion`. At this rate the broker's queue for the slower ingestion client filled up, so those messages never reached ingestion; the monitor, which only counts, kept up. These were two runs on one laptop with only the services above running; the drop rate at other rates or with other broker limits was not measured here. The cause and the fix are measured in [docs/verification.md](../docs/verification.md#ingestion-throughput-compose-one-laptop): ingestion now keeps up at 1,500 messages/s.
 
 ## Limits
 

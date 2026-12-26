@@ -22,6 +22,7 @@ All numbers: one laptop, Docker Desktop. Full log in [docs/verification.md](docs
 | Rate limit | 30 of 60 logins rejected with 429 (limit 30/min) | k6 `auth-rate-limit.js` |
 | Alert latency | MQTT to alert in REST API: mean 74 ms, p95 250 ms (n=8) | [FINAL_REPORT](eval/results/FINAL_REPORT.md), earlier run |
 | Throughput | stream-processor ceiling 385 msg/s per instance; 127,374-message burst, zero loss | [FINAL_REPORT](eval/results/FINAL_REPORT.md), earlier run |
+| Ingestion throughput | 1,500 msg/s for 45 s: 0 of 63,760 lost (was 7–17% lost); about 2,100 msg/s before it falls behind | [docs/verification.md](docs/verification.md#ingestion-throughput-compose-one-laptop) |
 | CI | last run on `main` (12 Sep 2026): all jobs passed | GitHub Actions |
 | .NET MQTT monitor | 69 C# tests pass; live: received all 42,332 messages the simulator published, 0 invalid, same rules as ingestion (shared case file) | [monitor-dotnet/README.md](monitor-dotnet/README.md) |
 | Grafana | 31 of 32 dashboard queries return data under load; the other is "Failed messages", empty when nothing fails | [docs/verification.md](docs/verification.md) |
@@ -75,7 +76,7 @@ The backend was first built in Go (phases 1–16), then rewritten service by ser
 - While the stack starts, several containers are OOM-killed at their memory limits (for example the API at 128 MiB) before they settle; the limits have not been tuned.
 - The "Failed messages per service" Grafana panel is empty when no messages fail; that is expected, not a broken panel.
 - Delivery is at-least-once; a duplicate arriving after the dedup TTL (default 3600 s) is processed again.
-- At the simulator's default 1,000 messages/s, Mosquitto dropped 2.8% and 12.3% of messages for the ingestion client in two runs of the .NET monitor's live check (see [monitor-dotnet/README.md](monitor-dotnet/README.md)).
+- One ingestion instance keeps up with about 2,100 messages/s on this laptop; above that, Mosquitto drops messages for it (25% at 3,000/s). More ingestion instances would need MQTT shared subscriptions, which are not set up. Each rate was measured once or twice.
 - Data is simulated; no real sensors.
 - The last run on `main` is from 12 Sep 2026; the October changes were validated on a pull request branch, not yet on `main`.
 

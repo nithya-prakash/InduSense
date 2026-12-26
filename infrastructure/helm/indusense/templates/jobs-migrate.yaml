@@ -21,6 +21,13 @@ metadata:
     "helm.sh/hook": post-install,pre-upgrade
     "helm.sh/hook-weight": "0"
     "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    # Argo CD cannot tell an install from an upgrade, so it would run the
+    # pre-upgrade hook as PreSync on every sync, the first one included,
+    # before Postgres exists. With its own hook annotation Argo CD ignores the
+    # Helm ones and runs this Job during the sync, next to Postgres; the
+    # init container waits for it.
+    # Helm ignores this annotation.
+    "argocd.argoproj.io/hook": Sync
 spec:
   backoffLimit: 3
   template:

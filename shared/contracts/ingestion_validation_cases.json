@@ -1,0 +1,613 @@
+{
+  "description": "Shared cases for MQTT payload validation. Checked against services/ingestion/validate.py (services/ingestion/tests/test_validation_contract.py) and the .NET monitor (monitor-dotnet). outcome: valid, invalid (error = the exact first violation) or malformed (payload does not parse into the model).",
+  "cases": [
+    {
+      "name": "well-formed telemetry",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "extra fields are ignored",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius",
+        "firmware": "1.2.0"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "empty event_id",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "event_id must not be empty"
+    },
+    {
+      "name": "bad device_id",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "not-a-uuid",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "device_id 'not-a-uuid' is not a valid UUID: badly formed hexadecimal UUID string"
+    },
+    {
+      "name": "missing sensor_id",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "sensor_id must not be empty"
+    },
+    {
+      "name": "32 characters but not hex",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "machine_id 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz' is not a valid UUID: invalid literal for int() with base 16: 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz'"
+    },
+    {
+      "name": "UUID in braces",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "{2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091}",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "UUID as URN",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "urn:uuid:2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "UUID without hyphens",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e6f7048129a3b4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "null timestamp",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": null,
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "timestamp must not be empty"
+    },
+    {
+      "name": "missing timestamp",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "timestamp must not be empty"
+    },
+    {
+      "name": "timestamp as Unix seconds",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": 1798106400,
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "timestamp that is not a date",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "yesterday",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "malformed",
+      "error": null
+    },
+    {
+      "name": "sequence_number zero",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 0,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "sequence_number must be present and greater than zero"
+    },
+    {
+      "name": "missing sequence_number",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "sequence_number must be present and greater than zero"
+    },
+    {
+      "name": "negative sequence_number (only zero is rejected)",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": -3,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "sequence_number as a numeric string",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": "7",
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "sequence_number with a fraction",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1.5,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "malformed",
+      "error": null
+    },
+    {
+      "name": "unknown metric",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "banana_ripeness",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "metric 'banana_ripeness' is not a recognized sensor metric"
+    },
+    {
+      "name": "metric names are case-sensitive",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "Temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "metric 'Temperature' is not a recognized sensor metric"
+    },
+    {
+      "name": "metric containing a quote",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "it's",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "metric \"it's\" is not a recognized sensor metric"
+    },
+    {
+      "name": "value as a numeric string",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": "42.5",
+        "unit": "celsius"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "value infinity",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": "inf",
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "value must be a finite number, got inf"
+    },
+    {
+      "name": "value NaN",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": "NaN",
+        "unit": "celsius"
+      },
+      "outcome": "invalid",
+      "error": "value must be a finite number, got nan"
+    },
+    {
+      "name": "empty unit",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "8f6c2a52-3b1e-4c55-9d3a-0b8e6f1c2d3e",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": ""
+      },
+      "outcome": "invalid",
+      "error": "unit must not be empty"
+    },
+    {
+      "name": "first violation wins",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": "",
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": ""
+      },
+      "outcome": "invalid",
+      "error": "event_id must not be empty"
+    },
+    {
+      "name": "event_id as a number",
+      "kind": "telemetry",
+      "payload": {
+        "event_id": 123,
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "production_line_id": "3c4d5e6f-7081-4923-ab4c-5d6e7f8091a2",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "device_id": "5e6f7081-92a3-4b45-8d6e-7f8091a2b3c4",
+        "sensor_id": "6f708192-a3b4-4c56-9e7f-8091a2b3c4d5",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "sequence_number": 1,
+        "metric": "temperature",
+        "value": 42.5,
+        "unit": "celsius"
+      },
+      "outcome": "malformed",
+      "error": null
+    },
+    {
+      "name": "not JSON",
+      "kind": "telemetry",
+      "raw": "{not json",
+      "outcome": "malformed",
+      "error": null
+    },
+    {
+      "name": "status message",
+      "kind": "machine",
+      "payload": {
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "status": "RUNNING"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "event message",
+      "kind": "machine",
+      "payload": {
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "event_type": "maintenance_started"
+      },
+      "outcome": "valid",
+      "error": null
+    },
+    {
+      "name": "neither status nor event_type",
+      "kind": "machine",
+      "payload": {
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "timestamp": "2026-12-24T10:00:00Z"
+      },
+      "outcome": "invalid",
+      "error": "machine event must set either status or event_type"
+    },
+    {
+      "name": "bad machine_id",
+      "kind": "machine",
+      "payload": {
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "machine_id": "press-07",
+        "timestamp": "2026-12-24T10:00:00Z",
+        "status": "RUNNING"
+      },
+      "outcome": "invalid",
+      "error": "machine_id 'press-07' is not a valid UUID: badly formed hexadecimal UUID string"
+    },
+    {
+      "name": "machine event without timestamp",
+      "kind": "machine",
+      "payload": {
+        "organization_id": "1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
+        "factory_id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+        "machine_id": "4d5e6f70-8192-4a34-bc5d-6e7f8091a2b3",
+        "status": "IDLE"
+      },
+      "outcome": "invalid",
+      "error": "timestamp must not be empty"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 [services/ingestion](../../services/ingestion/) bridges MQTT and Kafka:
 `MQTT (manual ack) → validate → normalize → Kafka`, with a bounded worker
-thread pool (`INGESTION_WORKER_POOL_SIZE`, default 50) reading off a bounded
+thread pool (`INGESTION_WORKER_POOL_SIZE`, default 200) reading off a bounded
 queue (`INGESTION_QUEUE_CAPACITY`, default 10000) fed by the MQTT subscriber.
 It never touches Postgres or InfluxDB directly — that's the stream
 processor's job (see [Streaming](05-streaming.md)).

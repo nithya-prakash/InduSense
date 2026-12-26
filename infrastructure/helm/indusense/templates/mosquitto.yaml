@@ -17,6 +17,14 @@ data:
     # A real deployment must configure password_file / TLS certificates.
     allow_anonymous true
 
+    # Per-client delivery limits. Ingestion acks a message only after Kafka has it,
+    # which takes up to linger.ms (50 ms), so each of its 200 workers handles at most
+    # about 20 messages a second. The default of 20 unacked messages would cap it near
+    # 400/s; 300 keeps all workers busy. The queue (default 1,000) rides out bursts:
+    # 20,000 is about 20 s of traffic at the simulator's default rate.
+    max_inflight_messages 300
+    max_queued_messages 20000
+
     persistence true
     persistence_location /mosquitto/data/
 

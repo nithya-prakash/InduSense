@@ -59,7 +59,7 @@ def load_config() -> Config:
         topic_telemetry_raw=env_str("KAFKA_TOPIC_TELEMETRY_RAW", "telemetry.raw"),
         topic_device_events=env_str("KAFKA_TOPIC_DEVICE_EVENTS", "device.events"),
         topic_dead_letter=env_str("KAFKA_TOPIC_DEAD_LETTER", "dead-letter"),
-        worker_pool_size=env_int("INGESTION_WORKER_POOL_SIZE", 50),
+        worker_pool_size=env_int("INGESTION_WORKER_POOL_SIZE", 200),
         queue_capacity=env_int("INGESTION_QUEUE_CAPACITY", 10000),
         kafka_max_retries=env_int("INGESTION_KAFKA_MAX_RETRIES", 5),
         kafka_retry_base_delay_seconds=env_int("INGESTION_KAFKA_RETRY_BASE_MS", 1000) / 1000,

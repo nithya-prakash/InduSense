@@ -20,7 +20,7 @@ def test_load_config_defaults(monkeypatch):
     assert cfg.topic_telemetry_raw == "telemetry.raw"
     assert cfg.topic_device_events == "device.events"
     assert cfg.topic_dead_letter == "dead-letter"
-    assert cfg.worker_pool_size == 50
+    assert cfg.worker_pool_size == 200
     assert cfg.queue_capacity == 10000
     assert cfg.kafka_max_retries == 5
     assert cfg.kafka_retry_base_delay_seconds == 1.0
@@ -50,4 +50,4 @@ def test_load_config_falls_back_on_unparseable_int(monkeypatch):
 
     cfg = load_config()
 
-    assert cfg.worker_pool_size == 50
+    assert cfg.worker_pool_size == 200

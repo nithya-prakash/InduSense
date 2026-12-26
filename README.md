@@ -16,6 +16,7 @@ All numbers: one laptop, Docker Desktop. Full log in [docs/verification.md](docs
 |---|---|---|
 | Tests | 148 passed, 8 skipped (131 unit, 6 contract, 8 integration, 3 e2e), fresh volumes | `make unit-test` and the other test targets, 13 Oct 2026 |
 | Kubernetes | 15 pods Ready on kind; seed, simulator, alerts and Prometheus counters verified | [docs/verification.md](docs/verification.md) |
+| Argo CD (GitOps) | Chart synced from Git and Healthy on kind; a change made by hand was reverted in 2 s; a pushed change was applied in 5 s and rolled back with `git revert` | [docs/verification.md](docs/verification.md#argo-cd-v367-core-kind-v0240-node-v1343) |
 | Dashboard load | 50 VUs, 5,416 requests, 0% failed, p95 65 ms | k6 `dashboard-read-load.js` |
 | WebSockets | 250/250 sessions connected and closed cleanly, 2 runs (after a server fix, see verification log) | k6 `websocket-scale.js` |
 | Rate limit | 30 of 60 logins rejected with 429 (limit 30/min) | k6 `auth-rate-limit.js` |
@@ -52,6 +53,8 @@ Dashboard http://localhost:3000, API http://localhost:8080 (Swagger at `/docs`),
 
 Helm chart in `infrastructure/helm/indusense`, images loaded locally. The exact kind commands and observed results are in [docs/verification.md](docs/verification.md).
 
+Argo CD can deploy the same chart from this repository and keep the cluster in step with `main` (`kubectl apply -n argocd -f infrastructure/argocd/`). The Application syncs every push, reverts changes made by hand in the cluster (self-heal) and deletes what the chart no longer renders (prune). Its project allows only this repository and the `indusense` namespace. The migrate and Kafka-topics jobs carry Argo CD's own hook annotation: Argo CD cannot tell an install from an upgrade and would run their Helm `pre-upgrade` hook before every sync, the first one included, so the first sync hung, waiting for a Postgres that it had not created yet.
+
 ## Grafana and alerting
 
 Five dashboards are provisioned (IoT, Kafka, Platform, Anomaly & Alerting, Overview); Grafana runs on :3001 under Compose. Rules, thresholds, severities, cooldown, escalation and the incident workflow: [docs/alerting.md](docs/alerting.md).
@@ -68,6 +71,8 @@ The backend was first built in Go (phases 1–16), then rewritten service by ser
 
 - Single-machine measurements only; no multi-node or cloud run.
 - Kubernetes checked on kind only. Ingress, persistence across restart, rolling upgrades and multi-node behaviour are unverified.
+- Argo CD was checked on kind against a local Git server holding these commits, not against GitHub, with the images loaded into the node rather than pulled from a registry. Every sync re-runs the migrate and Kafka-topics jobs (both safe to repeat), so a sync takes about a minute to finish.
+- While the stack starts, several containers are OOM-killed at their memory limits (for example the API at 128 MiB) before they settle; the limits have not been tuned.
 - The "Failed messages per service" Grafana panel is empty when no messages fail; that is expected, not a broken panel.
 - Delivery is at-least-once; a duplicate arriving after the dedup TTL (default 3600 s) is processed again.
 - At the simulator's default 1,000 messages/s, Mosquitto dropped 2.8% and 12.3% of messages for the ingestion client in two runs of the .NET monitor's live check (see [monitor-dotnet/README.md](monitor-dotnet/README.md)).
@@ -76,4 +81,4 @@ The backend was first built in Go (phases 1–16), then rewritten service by ser
 
 ## Repository
 
-`services/` five Python services · `monitor-dotnet/` C# MQTT monitor · `shared/` common code and the shared validation cases · `simulator/` · `frontend/` · `migrations/` · `infrastructure/` (Helm, Grafana, Prometheus) · `load-tests/` (k6) · `tests/` · `eval/` · `docs/`
+`services/` five Python services · `monitor-dotnet/` C# MQTT monitor · `shared/` common code and the shared validation cases · `simulator/` · `frontend/` · `migrations/` · `infrastructure/` (Helm, Argo CD, Grafana, Prometheus) · `load-tests/` (k6) · `tests/` · `eval/` · `docs/`

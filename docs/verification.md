@@ -60,6 +60,49 @@ Observed:
 Not tested on kind: ingress, persistent volumes surviving a restart, rolling
 upgrade, multi-node scheduling.
 
+## Argo CD (v3.6.7 core, kind v0.24.0, node v1.34.3)
+
+```bash
+kind create cluster --name indusense-gitops --image kindest/node:v1.34.3
+kubectl create namespace argocd
+kubectl apply -n argocd --server-side \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/core-install.yaml
+# kind v0.24.0 cannot `kind load` into a v1.34 node ("failed to detect containerd
+# snapshotter"), so the images were imported into the node's containerd directly:
+for i in ingestion stream-processor anomaly-detector alert-service api frontend migrate seed simulator; do
+  docker save --platform linux/arm64 "indusense-${i}:latest" |
+    docker exec -i indusense-gitops-control-plane \
+      ctr -n k8s.io images import --digests --snapshotter=overlayfs -; done
+kubectl apply -n argocd -f infrastructure/argocd/
+```
+
+Argo CD's core install has no API server, so the `default` project does not
+exist; `infrastructure/argocd/` brings its own project. The Git source was a
+local Git server holding a copy of this repository with the commits below, so
+`repoURL` pointed there instead of GitHub.
+
+Observed:
+
+- **Chart as on `main` before this change:** the first sync never left
+  PreSync. Argo CD ran the migrate and Kafka-topics jobs as PreSync hooks;
+  the migrate job's init container printed `waiting for postgres...`, and
+  after 75 s no StatefulSet or Deployment existed, because those are only
+  created after PreSync.
+- **With the Argo CD hook annotations:** Synced and Healthy 7.5 min after the
+  push, including pulling the Redis, InfluxDB, Prometheus and Grafana images.
+  All 15 pods Running; API `/health`: postgres, redis, kafka, mqtt, influxdb
+  all `ok`. While starting, 7 containers were OOM-killed at their memory
+  limits at least once (both API pods, frontend, ingestion, Jaeger and two
+  StatefulSets), and alert-service, anomaly-detector and stream-processor
+  exited while Kafka was not ready; all then stayed up.
+- **Self-heal:** `kubectl scale deploy/indusense-api --replicas=1` was
+  reverted to 2 replicas after 2 s by an automated sync.
+- **Change and rollback through Git:** a commit setting the API to 3 replicas
+  was applied 5 s after Argo CD saw it. `git revert` of that commit brought
+  it back to 2 replicas 52 s after Argo CD saw it, because the previous sync
+  first had to finish re-running the two jobs. `argocd app history` lists the
+  three syncs.
+
 ## Grafana
 
 The 5 provisioned dashboards loaded in the kind deployment. For the 4 that
